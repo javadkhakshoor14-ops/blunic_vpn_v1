@@ -27,26 +27,28 @@ jobs:
           channel: stable
 
       - name: Find Flutter Project
+        id: project
+        shell: bash
         run: |
-          PROJECT_DIR=$(dirname "$(find . -name pubspec.yaml -not -path '*/.dart_tool/*' | head -n 1)")
-          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
-            echo "Flutter project not found"
+          PUBSPEC=$(find . -name pubspec.yaml -not -path '*/.dart_tool/*' -print -quit)
+          if [ -z "$PUBSPEC" ]; then
+            echo "Flutter project not found!"
             exit 1
           fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          PROJECT_DIR=$(dirname "$PUBSPEC")
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Found project: $PROJECT_DIR"
 
       - name: Install Dependencies
-        run: |
-          cd "$PROJECT_DIR"
-          flutter pub get
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: flutter pub get
 
       - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          flutter build apk --release
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: BluenicVPN-APK
-          path: "**/build/app/outputs/flutter-apk/app-release.apk"
+          path: ${{ steps.project.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
